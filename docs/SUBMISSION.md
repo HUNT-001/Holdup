@@ -4,7 +4,7 @@
 
 | Model / tool | Provider | Role in Holdup | Plan | Calls and tokens per run |
 |---|---|---|---|---|
-| `openai/gpt-oss-120b` (default) | Groq API | Extracts claims; checks them against the evidence | Free tier | 2 calls, plus 1 per challenge. About 300 tokens in for extraction and 700 to 4,400 in for checking (capped by the 16,000-character input limit), plus up to about 2,500 out. Roughly 3,000 to 8,000 tokens per run. |
+| `openai/gpt-oss-120b` (default) | Groq API | Extracts claims; checks them against the evidence | Free tier | 2 calls, plus 1 per challenge. Measured on the sample company: 1,111 tokens in, 1,248 out, 3.3 s of model time. Larger inputs are capped at 16,000 characters, about 4,400 tokens in per call. |
 | `gemini-3.8-flash` (optional) | Google Gemini API | Same role, alternative provider | Free tier | Same as above |
 | Any open-weight model (optional) | Ollama, local | Same role, runs offline | Open weights | Same calls; no tokens billed |
 | Streamlit | Streamlit Community Cloud | Hosting and UI | Free | Not applicable |
@@ -21,7 +21,7 @@ No paid credits, paid plans or premium subscriptions are used at runtime. The ap
 - **After:** upload, review the extracted claims, then accept or challenge each finding. Estimate: 10 to 15 minutes, of which about 1 minute is model time.
 - **Saving:** about 80 to 105 minutes per deck, or roughly 85%.
 
-These are estimates. Each Holdup report records the real model time and the session time from upload to export, so the "after" figure can be measured on any run.
+The manual figures are estimates. One measured run on the sample company took 1.9 minutes from upload to export (3.3 s of it model time), but the founder reviewed only quickly; a careful review of a real deck will take longer. Each report records both times, so the figure can be measured on any run.
 
 ## Human Judgment
 

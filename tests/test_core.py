@@ -125,6 +125,11 @@ def test_deck_alone_cannot_support_a_claim():
     assert result["verdict"] == "unsupported" and "deck" in result["note"]
 
 
+def test_unsupported_finding_does_not_show_the_deck_as_evidence():
+    result = check("unsupported", "Bakery owners will pay $199 per month per shop")
+    assert result["evidence"] == "" and result["source"] == ""
+
+
 def test_deck_can_contradict_itself():
     sources = {"deck.md": "The market is $50M a year.\nLater: the market is $5B globally.", "n.md": "x"}
     fake = Fake({"findings": [{"id": "C1", "verdict": "contradicted", "evidence": "the market is $5B globally"}]})
