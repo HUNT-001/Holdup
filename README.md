@@ -12,6 +12,14 @@ streamlit run holdup/app.py
 
 On Streamlit Community Cloud, add `GROQ_API_KEY` under the app's secrets. A key set on a public deployment is shared by every visitor and uses your free-tier quota.
 
+## What a run looks like
+
+![Claim-evidence graph: evidence files at the bottom, claims in the middle, verdicts on top](docs/claim_graph.gif)
+
+Real output on the fictional sample company ([full report](docs/sample_report.md)): five claims contradicted by the
+founder's own files, three with no outside evidence, and two the founder rejected at the second checkpoint.
+Redraw it from any report with `python scripts/claim_graph.py report.md out.gif` (needs `matplotlib` and `pillow`).
+
 ## Architecture
 
 ![Architecture](docs/architecture.png)
