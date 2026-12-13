@@ -67,7 +67,7 @@ class LLM:
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
         }
         if self.provider == "groq" and "gpt-oss" in self.model:
-            payload["reasoning_effort"] = "low"  # keeps a run within free-tier token limits
+            payload["reasoning_effort"] = "medium"  # enough to connect evidence across files; a run stays under ~5k tokens
         headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
         started = time.monotonic()
         for attempt in range(3):
