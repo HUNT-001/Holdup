@@ -40,3 +40,24 @@ def test_missing_deck_shows_an_error(monkeypatch):
     at = start(monkeypatch)
     button(at, "Extract claims").click().run()
     assert at.error and not at.exception
+
+
+def test_server_secret_is_used(monkeypatch, tmp_path):
+    monkeypatch.setattr(LLM, "json", fake_json)
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    at = AppTest.from_file("../holdup/app.py", default_timeout=30)
+    at.secrets["GROQ_API_KEY"] = "from-secrets"
+    at.run()
+    at.toggle[0].set_value(True).run()
+    button(at, "Extract claims").click().run()
+    assert not at.error and at.session_state.llm.api_key == "from-secrets"
+
+
+def test_oversized_evidence_fails_before_any_model_call(monkeypatch):
+    calls = []
+    monkeypatch.setattr(LLM, "json", lambda *a: calls.append(1))
+    monkeypatch.setattr("holdup.core.MAX_CHARS", 100)
+    at = start(monkeypatch)
+    at.toggle[0].set_value(True).run()
+    button(at, "Extract claims").click().run()
+    assert at.error and not calls

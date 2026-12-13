@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+import time
 from pathlib import Path
 
 import pandas as pd
@@ -11,7 +12,7 @@ import streamlit as st
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from holdup.core import build_report, check_claims, extract_claims
+from holdup.core import build_report, check_claims, check_size, extract_claims
 from holdup.documents import TYPES, DocumentError, read_document
 from holdup.llm import LLM, PROVIDERS, LLMError
 
@@ -24,14 +25,25 @@ def plain(text: str) -> str:
     return text.replace("$", "\\$")
 
 
+def server_key(provider: str) -> str | None:
+    """A key from Streamlit secrets (hosted) or the environment (local)."""
+    name = PROVIDERS[provider][2]
+    if not name:
+        return None
+    try:
+        return str(st.secrets[name])
+    except (KeyError, FileNotFoundError):  # no secrets file, or key not set there
+        return None
+
+
 st.set_page_config(page_title="Holdup", page_icon="🔎")
 st.title("Holdup")
 st.caption("Finds pitch claims your own evidence does not support. You make every call.")
 state = st.session_state
 
 with st.sidebar:
-    provider = st.selectbox("Free model provider", list(PROVIDERS))
-    key = st.text_input("Free-tier API key (or set it on the server)", type="password")
+    provider = st.selectbox("Free model provider", list(PROVIDERS), help="Ollama works only when run locally.")
+    key = st.text_input("Free-tier API key (optional if set on the server)", type="password")
     model = st.text_input("Model (blank for default)")
     st.caption("Uploads are sent to the chosen provider. Do not upload data you may not share.")
     if st.button("Start over"):
@@ -55,13 +67,18 @@ if st.button("Extract claims", type="primary"):
             raise DocumentError("Upload a pitch deck first.")
         sources = {}
         for name, data in files:  # the deck goes first; repeated names must not overwrite it
-            sources[name if name not in sources else f"{len(sources)}-{name}"] = read_document(name, data)
-        llm = LLM(provider, model=model.strip() or None, api_key=key or None)
+            label, n = name, 1
+            while label in sources:
+                n += 1
+                label = f"{name} ({n})"
+            sources[label] = read_document(name, data)
+        check_size(*sources.values())  # fail before spending a model call
+        llm = LLM(provider, model=model.strip() or None, api_key=key.strip() or server_key(provider))
         with st.spinner("Reading the deck"):
             claims = extract_claims(llm, next(iter(sources.values())))
         if not claims:
             raise LLMError("No checkable claims were found. Try again or use a fuller deck.")
-        state.update(sources=sources, llm=llm, claims=claims, findings=None, run=state.get("run", 0) + 1)
+        state.update(sources=sources, llm=llm, claims=claims, findings=None, run=state.get("run", 0) + 1, started=time.monotonic())
     except (LLMError, ValueError) as exc:
         st.error(str(exc))
 
@@ -96,7 +113,7 @@ if state.get("findings"):
         label = f"{ICONS[finding['verdict']]} {finding['id']} {finding['verdict']}: {plain(finding['claim'])}"
         with st.expander(label, expanded=finding["decision"] == "pending" and finding["verdict"] != "supported"):
             if finding["evidence"]:
-                st.markdown(f"**Source:** {finding['source']}")
+                st.markdown(f"**Source:** {plain(finding['source'])}")
                 st.code(finding["evidence"], language=None, wrap_lines=True)
             if finding["note"]:
                 st.warning(finding["note"])
@@ -122,7 +139,8 @@ if state.get("findings"):
             st.caption(f"Your decision: {finding['decision']}")
 
     st.header("4. Export")
-    report = build_report(state.findings, state.llm.usage, state.llm.provider, state.llm.model)
+    minutes = (time.monotonic() - state.started) / 60
+    report = build_report(state.findings, state.llm.usage, state.llm.provider, state.llm.model, minutes)
     reviewed = any(f["decision"] != "pending" for f in state.findings)
     st.download_button("Download report", report, "holdup_report.md", disabled=not reviewed)
     if not reviewed:

@@ -1,0 +1,15 @@
+digraph holdup {
+  rankdir=LR; node [shape=box, style="rounded,filled", fillcolor="#f4f4f4", fontname="Helvetica", fontsize=11];
+  edge [fontname="Helvetica", fontsize=9];
+  up [label="Founder uploads\ndeck + evidence"];
+  rd [label="Text readers\nPDF, DOCX, PPTX,\nXLSX, CSV, MD, HTML"];
+  ex [label="Free-tier model\nextract claims", fillcolor="#dbe9ff"];
+  h1 [label="Checkpoint 1\nfounder edits\nor drops claims", shape=diamond, fillcolor="#fff1c9"];
+  ck [label="Free-tier model\ncheck claims\nagainst sources", fillcolor="#dbe9ff"];
+  vf [label="Code verifies\nevery quote,\nfinds true source", fillcolor="#dff3e3"];
+  h2 [label="Checkpoint 2\naccept, reject\nor challenge", shape=diamond, fillcolor="#fff1c9"];
+  rp [label="Report\nfixes, interview\nquestions, run log"];
+  up -> rd -> ex -> h1 -> ck -> vf -> h2;
+  h2 -> ck [label="challenge\nwith objection"];
+  h2 -> rp [label="accepted only"];
+}
